@@ -35,8 +35,6 @@ build_gallery() {
     [ "${RENAME}" = "true" ] && cmd+=(--rename)
     [ "${GEOCODE}" = "true" ] && cmd+=(--geocode)
     [ "${REGEOCODE}" = "true" ] && cmd+=(--regeocode)
-    [ "${DEPLOY}" = "true" ] && cmd+=(--deploy)
-    [ -n "${DEPLOY_METHOD}" ] && cmd+=(--deploy-method "${DEPLOY_METHOD}")
 
     # Add optional string parameters: TITLE -> --title, LINK1_URL -> --link1-url, ...
     local var
@@ -85,8 +83,6 @@ log "  WORKERS: ${WORKERS}"
 log "  RENAME: ${RENAME}"
 log "  GEOCODE: ${GEOCODE}"
 log "  REGEOCODE: ${REGEOCODE}"
-log "  DEPLOY: ${DEPLOY}"
-log "  DEPLOY_METHOD: ${DEPLOY_METHOD}"
 log "  TITLE: ${TITLE}"
 log "  WATCH_DELAY: ${WATCH_DELAY}"
 log "  RUN_ON_STARTUP: ${RUN_ON_STARTUP}"

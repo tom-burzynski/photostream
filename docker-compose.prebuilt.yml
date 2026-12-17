@@ -41,10 +41,6 @@ services:
       - LINK3_TITLE=${LINK3_TITLE}             # Third footer link title
       - LINK3_URL=${LINK3_URL}                 # Third footer link URL
 
-      # Deployment settings
-      - DEPLOY=${DEPLOY}                       # Enable automatic deployment after build
-      - DEPLOY_METHOD=${DEPLOY_METHOD}         # Deployment method: rsync, rclone, or robocopy
-
       # Watcher settings
       - WATCH_DELAY=${WATCH_DELAY}             # Seconds to wait after file change
       - RUN_ON_STARTUP=${RUN_ON_STARTUP}       # Build gallery on container start

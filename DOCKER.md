@@ -73,7 +73,7 @@ Note: Gallery row height is controlled by CSS (40vh by default). Edit `templates
 
 ### Publishing the Gallery
 
-Mount the folder your web server serves to `/app/site`; see the commented examples in the compose files. The image contains neither rsync nor rclone, so `DEPLOY` and `DEPLOY_METHOD` do not work in the container.
+Mount the folder your web server serves to `/app/site`; see the commented examples in the compose files. The container does not deploy by itself.
 
 ### Volume Mappings
 
