@@ -43,78 +43,45 @@ The processed gallery will be available in the `./site` directory and at `http:/
 
 ### Environment Variables
 
-Configure the container behavior using environment variables in `docker-compose.yml`:
+Both compose files read their values from a `.env` file. Create it before the first start:
+
+```bash
+cp .env_template .env
+```
 
 #### Gallery Build Settings
-- `PREVIEW_HEIGHT=400` - Maximum height for preview images (default: 400)
-- `PRELOAD_COUNT=20` - Number of images to preload for LCP optimization (default: 20)
-- `WORKERS=4` - Number of worker threads for processing (default: 4)
+- `PREVIEW_HEIGHT=400` - Maximum height for preview images
+- `PRELOAD_COUNT=20` - Number of images to preload for LCP optimization
+- `PAGE_SIZE=30` - Photos per page for infinite scroll
+- `WORKERS=4` - Number of worker threads for processing
 
 Note: Gallery row height is controlled by CSS (40vh by default). Edit `templates/index.html` to customize.
 
-#### File Watcher Settings
-- `WATCH_DELAY=5` - Seconds to wait after detecting file changes (default: 5)
-- `RUN_ON_STARTUP=true` - Build gallery when container starts (default: true)
+#### Image Processing
+- `RENAME=false` - Rename the source photos to their EXIF date and time
+- `GEOCODE=false` - Look up city and country from GPS coordinates (requires internet)
+- `REGEOCODE=false` - Retry photos whose earlier lookup found no location
 
-#### Automatic Deployment (Optional)
-- `RSYNC_ENABLED=false` - Enable automatic rsync deployment (default: false)
-- `RSYNC_DESTINATION=""` - Target for rsync (e.g., "user@server.com:/var/www/gallery")
-- `RSYNC_OPTIONS="-avu --progress --delete"` - Rsync command options
+#### Site
+- `TITLE`, `DESCRIPTION`, `FOOTER`
+- `LINK1_TITLE`, `LINK1_URL` to `LINK3_TITLE`, `LINK3_URL` - Footer links
+
+#### File Watcher Settings
+- `WATCH_DELAY=5` - Seconds between checks for changed photos
+- `RUN_ON_STARTUP=true` - Build the gallery when the container starts
+- `WEB_SERVER_PORT=8080` - Port of the preview web server inside the container (`0` turns it off)
+
+### Publishing the Gallery
+
+Mount the folder your web server serves to `/app/site`; see the commented examples in the compose files. The image contains neither rsync nor rclone, so `DEPLOY` and `DEPLOY_METHOD` do not work in the container.
 
 ### Volume Mappings
 
 The container expects these volumes to be mounted:
 
-- `./originals:/app/originals:ro` - Source photos directory (read-only)
+- `./originals:/app/originals` - Source photos directory (add `:ro` if `RENAME` is off)
 - `./site:/app/site` - Generated gallery output directory
 - `./cache:/app/cache` - Metadata cache (holds GPS coordinates, so it stays out of the published site; without this mount it is rebuilt on every container start)
-- `./ssh:/app/ssh:ro` - SSH keys for rsync deployment (optional)
-
-## Deployment Examples
-
-### Basic Local Development
-```yaml
-version: '3.8'
-services:
-  photostream:
-    build: .
-    volumes:
-      - ./originals:/app/originals:ro
-      - ./site:/app/site
-      - ./cache:/app/cache
-    environment:
-      - PREVIEW_HEIGHT=400
-      - WORKERS=4
-```
-
-### Production with Auto-Deploy
-```yaml
-version: '3.8'
-services:
-  photostream:
-    build: .
-    volumes:
-      - ./originals:/app/originals:ro
-      - ./site:/app/site
-      - ./cache:/app/cache
-      - ./ssh:/app/ssh:ro
-    environment:
-      - PREVIEW_HEIGHT=350
-      - WORKERS=8
-      - RSYNC_ENABLED=true
-      - RSYNC_DESTINATION=user@myserver.com:/var/www/gallery
-```
-
-## SSH Key Setup for Auto-Deploy
-
-If using rsync deployment, place your SSH private key in the `./ssh` directory:
-
-```bash
-mkdir -p ssh
-cp ~/.ssh/id_rsa ssh/
-cp ~/.ssh/known_hosts ssh/
-chmod 600 ssh/id_rsa
-```
 
 ## Building the Image
 
@@ -147,22 +114,19 @@ docker-compose down
 
 ### Manual Gallery Rebuild
 ```bash
-docker-compose exec photostream python3 build.py /app/originals --out-dir /app/site
+docker-compose exec photostream python3 build.py /app/originals --out-dir /app/site --cache-dir /app/cache
 ```
 
 ## File Watching Behavior
 
-The container monitors `/app/originals` for:
-- New image files added (`close_write`, `moved_to` events)
-- Image files deleted (`delete` event)
+The container checks `/app/originals` every `WATCH_DELAY` seconds for photos that were added, changed or removed. It polls because file events from a macOS host do not reach the container.
 
 **Supported image formats:** JPG, JPEG, PNG, GIF, WebP, TIF, TIFF, BMP, HEIC, HEIF
 
 **Processing flow:**
-1. File change detected → Wait for stability (WATCH_DELAY seconds)
+1. Change detected → Wait until nothing changes for `WATCH_DELAY` seconds
 2. Build gallery if images are present
-3. Deploy via rsync (if enabled)
-4. Log results
+3. Log results
 
 ## Deployment Platforms
 
@@ -177,7 +141,8 @@ This Docker setup works on:
 ## Troubleshooting
 
 ### Container won't start
-- Check volume paths exist: `mkdir -p originals site ssh`
+- Check that `.env` exists: `cp .env_template .env`
+- Check volume paths exist: `mkdir -p originals site cache`
 - Verify permissions on mounted directories
 - Check logs: `docker-compose logs photostream`
 
@@ -185,11 +150,6 @@ This Docker setup works on:
 - Ensure originals volume is mounted correctly
 - Check file permissions (container runs as root)
 - Verify supported image file extensions
-
-### Rsync deployment fails
-- Verify SSH keys are mounted and have correct permissions
-- Test SSH connection: `docker-compose exec photostream ssh user@host`
-- Check RSYNC_DESTINATION format
 
 ### Build failures
 - Check available disk space in site volume

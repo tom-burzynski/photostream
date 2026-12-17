@@ -5,8 +5,7 @@ This guide covers installing and running Photostream locally with Python.
 ## Prerequisites
 
 - Python 3.x
-- pip (Python package installer)
-- Optional: Pillow (PIL), pillow_heif for HEIF support, jinja2
+- pip (Python package installer); `requirements.txt` installs Pillow, Jinja2 and pillow-heif
 - Optional: rclone or rsync for deployment
 
 ## Quick Start
@@ -35,12 +34,13 @@ Edit `config.ini` with your preferences. The configuration file has three sectio
 **[build]** - Build settings:
 - `folder` - Source folder containing original images (default: `./originals`)
 - `out_dir` - Output directory for generated site (default: `./site`)
+- `cache_dir` - Metadata cache (default: `./cache`). Must be outside `out_dir`: it holds GPS coordinates
 - `workers` - Number of worker threads for parallel processing (default: auto-detect CPU cores)
-- `preview_height` - Maximum preview image height in pixels (default: 500px, lower = faster loading)
+- `preview_height` - Maximum preview image height in pixels (default: 400px, lower = faster loading)
 - `preload_count` - Number of images to preload for LCP optimization (default: 20)
-- `rename` - Automatically rename images based on EXIF datetime (true/false)
+- `rename` - Rename the source images themselves to their EXIF datetime (true/false)
 - `geocode` - Enable GPS coordinate extraction and reverse geocoding (true/false, requires internet)
-- `regeocode` - Force re-geocoding of all images, ignoring cache (true/false)
+- `regeocode` - Retry photos whose earlier lookup found no location (true/false)
 
 **[gallery]** - Site metadata:
 - `title` - Site title for browser tab and overlay (default: `[photostream]`)
@@ -51,7 +51,7 @@ Edit `config.ini` with your preferences. The configuration file has three sectio
 - `link3_title`, `link3_url` - Third footer link
 
 **[deployment]** - Deployment settings:
-- `method` - Deployment method: `rsync`, `rclone`, or leave empty to disable
+- `method` - Deployment method: `rsync`, `rclone` or `robocopy`, or leave empty to disable. **If it is set, every build deploys**, also without `--deploy`
 - `rsync_destination` - rsync destination (format: `user@host:/path` or `host:/path`)
 - `rclone_destination` - rclone destination (format: `remote:path`)
 - `robocopy_destination` - robocopy destination for Windows (format: `C:\path` or `\\server\share\path`)
@@ -63,9 +63,6 @@ Place your photos in the configured source folder (default: `./originals`), then
 ```bash
 # Basic build (uses settings from config.ini)
 python3 build.py
-
-# Build with deployment
-python3 build.py --deploy
 
 # Override specific config.ini settings via command line
 python3 build.py --title "My Gallery" --workers 16
@@ -111,8 +108,7 @@ python3 build.py \
 # Rename images based on EXIF datetime before processing
 python3 build.py --rename
 
-# Deploy after building
-python3 build.py --deploy
+# Deploy after building (the destination comes from config.ini)
 python3 build.py --deploy-method rclone
 
 # View all options
@@ -136,8 +132,11 @@ rclone_destination = myremote:path/to/gallery
 ### Deploy Your Gallery
 
 ```bash
-# Build and deploy using config.ini settings
-python3 build.py --deploy
+# With a method in config.ini, every build deploys
+python3 build.py
+
+# Build without deploying: ignore config.ini
+python3 build.py ./photos --config /dev/null
 
 # Override deployment method
 python3 build.py --deploy-method rsync
@@ -167,7 +166,7 @@ robocopy_destination = \\server\share\gallery
 
 ### Display Settings
 - Gallery row height is controlled by CSS (40vh by default, edit `templates/index.html` to customize)
-- Adjust preview image size with `preview_height` to control gallery loading speed (default 500px, lower values = smaller files and faster loading)
+- Adjust preview image size with `preview_height` to control gallery loading speed (default 400px, lower values = smaller files and faster loading)
 - Configure LCP optimization with `preload_count` to control how many images are preloaded for faster above-the-fold loading (default 20)
 
 ### Site Metadata
@@ -183,11 +182,10 @@ robocopy_destination = \\server\share\gallery
 - Location data is displayed on individual photo pages as "City on Date at Time" format
 - Photos without GPS data fall back to "Date at Time" display
 - Location names are cached to minimize API calls and improve performance
-- Uses Photon API (OpenStreetMap) for reverse geocoding
+- Uses Nominatim (OpenStreetMap) for reverse geocoding, with Photon as the fallback
 
 ### Templates and Colors
 - Templates can be customized by editing `templates/index.html` and `templates/photo.html`
-- If Jinja2 is installed, those templates are used; otherwise a simple string template fallback is used
 - The color palette (bg_color, accent_color, text_color) is derived from image content and cached for performance
 
 ## File Layout

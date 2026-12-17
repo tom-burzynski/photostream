@@ -18,9 +18,9 @@ Automatically builds and publishes Docker images to GitHub Container Registry.
 
 **Image Tags:**
 - `latest` - Latest versioned release
-- `v1.2.3` - Semantic version tags
-- `v1.2` - Major.minor version
-- `v1` - Major version only
+- `1.2.3` - Full version
+- `1.2` - Major.minor version
+- `1` - Major version only
 
 **Registry:** `ghcr.io/[owner]/photostream`
 
@@ -30,7 +30,7 @@ Automatically builds and publishes Docker images to GitHub Container Registry.
 docker pull ghcr.io/[owner]/photostream:latest
 
 # Pull specific version
-docker pull ghcr.io/[owner]/photostream:v1.0.0
+docker pull ghcr.io/[owner]/photostream:1.0.0
 
 # Run the image
 docker run -d \
@@ -43,14 +43,15 @@ docker run -d \
 
 ### ✅ Test (`test.yml`)
 
-Runs automated tests on all pull requests and pushes.
+Runs on pull requests to `main` and pushes to `main`.
 
 **Test Suite:**
-1. **Python Syntax Check** - Validates `build.py` syntax
-2. **Dependency Installation** - Tests pip requirements
-3. **Docker Build** - Ensures Dockerfile builds successfully
-4. **Container Startup** - Verifies container runs without errors
-5. **ShellCheck** - Lints bash scripts for common issues
+1. **Dependency Installation** - Tests pip requirements
+2. **Python Syntax Check** - Validates `build.py` syntax
+3. **Unit Tests** - Runs `tests/`
+4. **ShellCheck** - Lints bash scripts for common issues
+
+The Docker image is not built here, only for a version tag.
 
 **Triggers:**
 - Push to `main` branch
@@ -86,9 +87,10 @@ git push origin v1.0.0
 
 This will trigger the workflow and create:
 - `ghcr.io/[owner]/photostream:latest`
-- `ghcr.io/[owner]/photostream:v1.0.0`
-- `ghcr.io/[owner]/photostream:v1.0`
-- `ghcr.io/[owner]/photostream:v1`
+- `ghcr.io/[owner]/photostream:1.0.0`
+- `ghcr.io/[owner]/photostream:1.0`
+- `ghcr.io/[owner]/photostream:1`
+- A GitHub release that lists the commits since the last tag
 
 ### Using GitHub Container Registry Images
 
@@ -151,5 +153,5 @@ You can manually trigger the Docker build workflow:
 
 **Tests fail:**
 - Review test logs in Actions tab
-- Run tests locally: `python3 -m py_compile build.py`
+- Run tests locally: `python3 -m unittest discover -s tests`
 - Check ShellCheck output: `shellcheck docker-watcher.sh`
